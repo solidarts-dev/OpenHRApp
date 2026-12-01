@@ -68,11 +68,42 @@ export const isLateSignOutWindow = (sessionYMD: string, now: Date = new Date()):
 
 export interface OvertimeOffer {
   workDate: string;   // the day the shift was worked
-  startTime: string;  // HH:mm (shift end)
+  startTime: string;  // HH:mm (shift end, or check-in on a day off)
   endTime: string;    // HH:mm (sign-out)
   minutes: number;
   nextDay: boolean;   // signed out after midnight
+  dayOff?: boolean;   // worked on a day with no shift (e.g. Sunday): all of it is overtime
 }
+
+const sameDay = (a: string, b: string) => a.slice(0, 3).toUpperCase() === b.slice(0, 3).toUpperCase();
+
+/**
+ * Whether `ymd` is a normal working day: the person's shift or any shift works that weekday.
+ * With no shifts set up, the organization's working days decide. Sunday is a day off at Solid Arts.
+ */
+export const isWorkingDay = (
+  ymd: string,
+  assigned: Pick<Shift, 'workingDays'> | null | undefined,
+  allShifts: Pick<Shift, 'workingDays'>[] = [],
+  orgWorkingDays: string[] = [],
+): boolean => {
+  const day = weekdayOf(ymd);
+  const works = (days?: string[]) => (days || []).some(d => sameDay(d, day));
+  if (assigned && works(assigned.workingDays)) return true;
+  if (allShifts.some(s => works(s.workingDays))) return true;
+  if (!assigned && allShifts.length === 0) return works(orgWorkingDays);
+  return false;
+};
+
+/** Check-in time as local HH:mm, from an ISO timestamp or an HH:mm string. */
+export const checkInHM = (checkIn: string | undefined | null): string | null => {
+  if (!checkIn) return null;
+  if (/T\d{2}:\d{2}/.test(checkIn)) {
+    const d = new Date(checkIn);
+    return isNaN(d.getTime()) ? null : localHM(d);
+  }
+  return toHM(checkIn);
+};
 
 /** Overtime to offer at sign-out, or null when it is under 30 minutes. */
 export const overtimeOffer = (sessionYMD: string, signOutAt: Date, shiftEnd: string): OvertimeOffer | null => {
@@ -88,6 +119,14 @@ export const overtimeOffer = (sessionYMD: string, signOutAt: Date, shiftEnd: str
     minutes: capped,
     nextDay: localYMD(stop) !== sessionYMD,
   };
+};
+
+/** Overtime for a day off (e.g. Sunday): everything from check-in to sign-out, at least 30 min. */
+export const dayOffOvertimeOffer = (sessionYMD: string, checkIn: string | null | undefined, signOutAt: Date): OvertimeOffer | null => {
+  const start = checkInHM(checkIn);
+  if (!start) return null;
+  const offer = overtimeOffer(sessionYMD, signOutAt, start);
+  return offer ? { ...offer, dayOff: true } : null;
 };
 
 export const formatDuration = (minutes: number): string => {
