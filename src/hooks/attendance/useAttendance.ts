@@ -4,7 +4,7 @@ import { hrService } from '../../services/hrService';
 import { Attendance, AppConfig, Shift } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { mergeCheckOutRemarks } from '../../utils/attendanceUtils';
-import { overtimeOffer, shiftEndFor, localYMD, OvertimeOffer } from '../../utils/overtimeOffer';
+import { overtimeOffer, dayOffOvertimeOffer, isWorkingDay, shiftEndFor, localYMD, OvertimeOffer } from '../../utils/overtimeOffer';
 
 export const useAttendance = (user: any, onFinish?: () => void) => {
   const { showToast } = useToast();
@@ -95,8 +95,13 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
         });
         try {
           const allShifts = await hrService.getShifts();
-          const shiftEnd = shiftEndFor(activeRecord.date, employeeShift, allShifts, appConfig?.officeEndTime);
-          offer = overtimeOffer(activeRecord.date, signOutAt, shiftEnd);
+          if (isWorkingDay(activeRecord.date, employeeShift, allShifts, appConfig?.workingDays)) {
+            const shiftEnd = shiftEndFor(activeRecord.date, employeeShift, allShifts, appConfig?.officeEndTime);
+            offer = overtimeOffer(activeRecord.date, signOutAt, shiftEnd);
+          } else {
+            // Day off (e.g. Sunday): the whole time worked is overtime.
+            offer = dayOffOvertimeOffer(activeRecord.date, activeRecord.checkIn, signOutAt);
+          }
         } catch { /* no offer if shifts can't be read; the Overtime page still works */ }
       } else {
         // Clock In
@@ -107,7 +112,13 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
         const shiftStart = employeeShift?.startTime || appConfig?.officeStartTime;
         const shiftGrace = employeeShift?.lateGracePeriod ?? appConfig?.lateGracePeriod ?? 0;
 
-        if (dutyType === 'OFFICE' && shiftStart) {
+        // No lateness on a day off (e.g. Sunday): there is no shift to be late for.
+        let dayOff = false;
+        try {
+          dayOff = !isWorkingDay(today, employeeShift, await hrService.getShifts(), appConfig?.workingDays);
+        } catch { /* treat as a working day */ }
+
+        if (dutyType === 'OFFICE' && shiftStart && !dayOff) {
           const [pH, pM] = punchTime.split(':').map(Number);
           const [sH, sM] = shiftStart.split(':').map(Number);
 
