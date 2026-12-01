@@ -1,4 +1,5 @@
 
+import { cardLabel, formatDays, BALANCE_TYPE } from '../../utils/leaveBalance';
 import React from 'react';
 import { ShieldCheck, Plus, Users } from 'lucide-react';
 import { DashboardData } from '../../hooks/dashboard/useDashboard';
@@ -15,7 +16,7 @@ interface Props {
 
 export const ManagerDashboard: React.FC<Props> = ({ data, isLoading, onNavigate }) => {
   const balanceTypes = data.leaveTypes?.filter(t => t.hasBalance) || [];
-  const totalRemaining = balanceTypes.reduce((sum, t) => sum + ((data.userBalance?.[t.id] as number) || 0), 0);
+  const annualAvailable = formatDays(data.userBalance?.[BALANCE_TYPE] as number);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
@@ -50,13 +51,14 @@ export const ManagerDashboard: React.FC<Props> = ({ data, isLoading, onNavigate 
                   {balanceTypes.map(lt => (
                     <div key={lt.id} className="text-center flex-1">
                       <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">{lt.name.replace(' Leave', '')}</p>
-                      <p className="text-2xl font-semibold text-primary">{(data.userBalance?.[lt.id] as number) || 0}</p>
+                      <p className="text-2xl font-semibold text-primary">{formatDays(data.userBalance?.[lt.id] as number)}</p>
+                      <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest mt-1">{cardLabel(lt.id)}</p>
                     </div>
                   ))}
                 </div>
 
                 <p className="text-center text-sm text-slate-500 font-medium">
-                  You have <span className="font-semibold text-slate-900">{totalRemaining} total days</span> remaining for the current fiscal year.
+                  You have <span className="font-semibold text-slate-900">{annualAvailable} days</span> of annual leave available.
                 </p>
 
                 <button 
