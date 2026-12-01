@@ -6,13 +6,17 @@ interface Props {
   access: LocationAccess;
   onAllow: () => void;
   onLogout: () => void;
+  /** True while the browser is being asked. */
+  asking?: boolean;
+  /** How many times the browser has been asked; shows a "still blocked" note after a retry. */
+  attempts?: number;
 }
 
 /** Full-screen block shown until the browser allows location. */
-const LocationGate: React.FC<Props> = ({ access, onAllow, onLogout }) => {
+const LocationGate: React.FC<Props> = ({ access, onAllow, onLogout, asking = false, attempts = 0 }) => {
   const denied = access === 'denied';
   const unsupported = access === 'unsupported';
-  const checking = access === 'checking';
+  const busy = access === 'checking' || asking;
 
   return (
     <div className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
@@ -40,6 +44,12 @@ const LocationGate: React.FC<Props> = ({ access, onAllow, onLogout }) => {
               : 'Solid Arts HR needs your location to record attendance. Tap Allow location, then choose Allow when your browser asks.'}
         </p>
 
+        {denied && attempts > 1 && !asking && (
+          <p role="status" className="mt-3 text-sm font-semibold text-rose-600">
+            Location is still blocked. Check the steps below, then tap Try again.
+          </p>
+        )}
+
         {denied && (
           <ol className="mt-4 space-y-2 text-sm text-slate-700 list-decimal pl-5">
             <li><span className="font-semibold">Android (Chrome):</span> tap the icon left of the web address, then Permissions or Site settings &gt; Location &gt; <span className="font-semibold">Allow</span>. Make sure phone Location is on.</li>
@@ -59,14 +69,24 @@ const LocationGate: React.FC<Props> = ({ access, onAllow, onLogout }) => {
           {!unsupported && (
             <button
               type="button"
-              onClick={denied ? () => window.location.reload() : onAllow}
-              disabled={checking}
+              onClick={onAllow}
+              disabled={busy}
               className="flex-1 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
             >
-              {checking ? <><RefreshCw size={16} className="animate-spin" /> Checking…</> : denied ? "I've allowed it, reload" : 'Allow location'}
+              {busy ? <><RefreshCw size={16} className="animate-spin" /> Checking…</> : denied ? 'Try again' : 'Allow location'}
             </button>
           )}
         </div>
+
+        {denied && (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 w-full text-center text-xs font-semibold text-slate-500 underline underline-offset-2 hover:text-slate-700"
+          >
+            Still stuck? Reload the page
+          </button>
+        )}
       </div>
     </div>
   );
