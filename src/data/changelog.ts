@@ -18,6 +18,7 @@ export const changelog: ChangelogRelease[] = [
     date: '2026-12-01',
     title: 'Real leave balances',
     entries: [
+      { type: 'feature', description: 'New Overtime page. Staff log overtime they worked (date, start and end time, what it was for; times past midnight are counted correctly) and see its status. Their line manager, HR or an admin approves or rejects it, with a required reason when rejecting, and both sides get an in-app notification. Managers and HR see a monthly team list with total approved hours (migration 0061).' },
       { type: 'feature', description: 'Location is now mandatory. After logging in, the browser is asked for location permission straight away and the app stays covered by a Turn on location screen until it is allowed. If location was blocked, the screen shows how to allow it on Android, iPhone and computers; turning it off later blocks the app again.' },
       { type: 'feature', description: 'Sick leave now needs a doctor\'s sick note. Choosing Sick Leave on the request form shows a required upload (photo or PDF, up to 10 MB); the note is stored privately and HR, managers and the employee\'s line manager can open it with View doctor\'s note when reviewing. The Sick card starts at 0 and counts days once HR approves (migration 0060).' },
       { type: 'improvement', description: 'Casual leave removed. Staff now see two leave cards, Annual and Sick, and Casual is no longer offered when applying for leave.' },
