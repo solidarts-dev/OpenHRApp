@@ -33,9 +33,10 @@ import { apiClient } from '../api.client';
 import { organizationService } from '../organization.service';
 import { shiftService } from '../shift.service';
 import { ReconcileResult } from './workdaySessionManager.types';
+import { isLateSignOutWindow, localYMD, shiftEndFor, DEFAULT_SHIFT_END } from '../../utils/overtimeOffer';
 
 const CLIENT_CLOSE_REMARK = ' [System: Auto-closed — no check-out recorded]';
-const FALLBACK_CLOSE_TIME = '23:59';
+const FALLBACK_CLOSE_TIME = DEFAULT_SHIFT_END;
 
 /** Internal mapper — kept local on purpose so this module owns its contract. */
 function mapAttendance(r: any): Attendance {
@@ -61,15 +62,22 @@ function mapAttendance(r: any): Attendance {
   };
 }
 
+// The phone's local date (staff are in Zimbabwe). UTC would still say "yesterday" at 01:00.
 function todayYMD(): string {
-  return new Date().toISOString().split('T')[0];
+  return localYMD(new Date());
 }
 
 /**
  * Resolve the auto-close time this employee's session should be stamped with.
  * Priority: employee shift > org app-config > hardcoded fallback.
  */
+// A forgotten sign-out is recorded at the end of that day's shift (17:00 weekdays,
+// 13:00 on the Saturday shift), not at the auto-close time: nobody earns overtime by
+// forgetting to sign out. Fallbacks: office end time, then 17:00.
 async function resolveCloseTime(employeeId: string, date: string): Promise<string> {
+  let assigned: any = null;
+  let allShifts: any[] = [];
+  let officeEnd: string | undefined;
   try {
     if (isSupabaseConfigured()) {
       let shiftId: string | undefined;
@@ -81,18 +89,21 @@ async function resolveCloseTime(employeeId: string, date: string): Promise<strin
           .single();
         shiftId = empRow?.shift_id || undefined;
       } catch { /* employee record not accessible; fall through */ }
-
-      const shift = await shiftService.resolveShiftForEmployee(employeeId, shiftId, date);
-      if (shift?.autoSessionCloseTime) return shift.autoSessionCloseTime;
+      assigned = await shiftService.resolveShiftForEmployee(employeeId, shiftId, date);
+      allShifts = await shiftService.getShifts();
     }
   } catch { /* shift resolution failed; fall through to org config */ }
 
   try {
     const config = await organizationService.getConfig();
-    if (config?.autoSessionCloseTime) return config.autoSessionCloseTime;
+    officeEnd = config?.officeEndTime || undefined;
   } catch { /* no config; fall through */ }
 
-  return FALLBACK_CLOSE_TIME;
+  try {
+    return shiftEndFor(date, assigned, allShifts, officeEnd);
+  } catch {
+    return FALLBACK_CLOSE_TIME;
+  }
 }
 
 export const workdaySessionManager = {
@@ -129,6 +140,12 @@ export const workdaySessionManager = {
       if (date === today) {
         // Today's open session → return as active, never close here.
         active = mapAttendance(rec);
+        continue;
+      }
+      if (isLateSignOutWindow(date)) {
+        // Yesterday's session before 06:00: its owner can still sign out themselves
+        // (overtime is offered). Today's session, if any, takes priority.
+        if (!active) active = mapAttendance(rec);
         continue;
       }
       if (date > today) {
