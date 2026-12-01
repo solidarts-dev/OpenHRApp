@@ -1,4 +1,5 @@
 
+import { countsUp, cardLabel, formatDays } from '../../utils/leaveBalance';
 import React, { useState, useEffect } from 'react';
 import { Plus, Send, RefreshCw, X, AlertCircle, Info, Download } from 'lucide-react';
 import { employeeService } from '../../services/employeeService';
@@ -139,6 +140,8 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
     if (!balance) return 0;
     return (balance[type] as number) || 0;
   };
+  // Only annual leave has a balance to run out of; casual and sick count days taken.
+  const exceedsBalance = !countsUp(formData.type) && calculatedDays > getAvailableBalance(formData.type);
 
   const generateLeavePdf = async (req: LeaveRequest) => {
     setGeneratingPdfId(req.id);
@@ -297,8 +300,8 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
       return;
     }
     const currentAvailable = getAvailableBalance(formData.type);
-    if (calculatedDays > currentAvailable) {
-      setError(`Insufficient Balance. Available: ${currentAvailable} days.`);
+    if (exceedsBalance) {
+      setError(`Not enough annual leave. Available: ${formatDays(currentAvailable)} days.`);
       setIsProcessing(false);
       return;
     }
@@ -345,8 +348,8 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
         {balanceTypes.map(lt => (
           <div key={lt.id} className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center gap-2">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">{lt.name.replace(' Leave', '')}</p>
-            <p className="text-4xl font-semibold text-primary">{getAvailableBalance(lt.id)}</p>
-            <p className="text-[9px] font-bold text-slate-300 uppercase">Days Remaining</p>
+            <p className="text-4xl font-semibold text-primary">{formatDays(getAvailableBalance(lt.id))}</p>
+            <p className="text-[9px] font-bold text-slate-300 uppercase">{cardLabel(lt.id)}</p>
           </div>
         ))}
       </div>
@@ -417,10 +420,10 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
               </div>
 
               {formData.start && formData.end && (
-                 <div className={`p-4 border rounded-2xl flex items-center gap-3 ${calculatedDays > getAvailableBalance(formData.type) ? 'bg-rose-50 border-rose-100' : 'bg-primary-light border-primary-light'}`}>
-                    <Info size={18} className={calculatedDays > getAvailableBalance(formData.type) ? 'text-rose-500' : 'text-primary'} />
+                 <div className={`p-4 border rounded-2xl flex items-center gap-3 ${exceedsBalance ? 'bg-rose-50 border-rose-100' : 'bg-primary-light border-primary-light'}`}>
+                    <Info size={18} className={exceedsBalance ? 'text-rose-500' : 'text-primary'} />
                     <div>
-                       <p className={`font-semibold text-xs ${calculatedDays > getAvailableBalance(formData.type) ? 'text-rose-900' : 'text-primary'}`}>Net Days: {calculatedDays}</p>
+                       <p className={`font-semibold text-xs ${exceedsBalance ? 'text-rose-900' : 'text-primary'}`}>Net Days: {calculatedDays}</p>
                        <p className="text-[9px] font-bold text-slate-500">{calculationDetails}</p>
                     </div>
                  </div>
@@ -431,7 +434,7 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
                  <textarea required placeholder="Explain reason..." className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm min-h-[100px] outline-none" value={formData.reason} onChange={e => setFormData({...formData, reason: e.target.value})} />
               </div>
 
-              <button type="submit" disabled={isProcessing || calculatedDays > getAvailableBalance(formData.type)} className="w-full py-5 bg-primary text-white rounded-xl font-semibold uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 hover:bg-primary-hover transition-all">
+              <button type="submit" disabled={isProcessing || exceedsBalance} className="w-full py-5 bg-primary text-white rounded-xl font-semibold uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 hover:bg-primary-hover transition-all">
                  {isProcessing ? <RefreshCw className="animate-spin" size={16} /> : <Send size={16} />} Submit Application
               </button>
             </form>
