@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import HelpButton from '../onboarding/HelpButton';
 import AdminLeaveFormModal from './AdminLeaveFormModal';
 import AdminAllLeaves from './AdminAllLeaves';
+import { SickNoteLink } from './SickNoteLink';
 
 interface Props {
   user: any;
@@ -243,6 +244,7 @@ export const HRLeaveModule: React.FC<Props> = ({ user, requests, onRefresh, read
                   <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">User Reason</p>
                   <p className="text-xs font-bold text-slate-700">"{showVerify.reason}"</p>
                 </div>
+                {showVerify.attachmentPath && <SickNoteLink path={showVerify.attachmentPath} />}
                 {showVerify.status === 'PENDING_HR' && (
                   <>
                     <div className="w-full h-px bg-slate-200"></div>
