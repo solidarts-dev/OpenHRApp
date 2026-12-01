@@ -84,6 +84,7 @@ const ROUTE_TABLE: RouteEntry[] = [
   // -- Simple static routes --
   { regex: /^#\/dashboard\/?$/,               path: 'dashboard',       paramNames: [] },
   { regex: /^#\/reviews\/?$/,                 path: 'performance-review', paramNames: [] },
+  { regex: /^#\/overtime\/?$/,                path: 'overtime',        paramNames: [] },
   { regex: /^#\/reports\/?$/,                 path: 'reports',         paramNames: [] },
   { regex: /^#\/announcements\/?$/,           path: 'announcements',   paramNames: [] },
   { regex: /^#\/admin-notifications\/?$/,     path: 'admin-notifications', paramNames: [] },
@@ -119,6 +120,7 @@ const REVERSE_MAP: Record<string, HashBuilder> = {
   'attendance-audit':     () => '#/attendance-audit',
   'leave':                (p) => p?.openLeaveId ? `#/leave/${p.openLeaveId}` : '#/leaves',
   'performance-review':   () => '#/reviews',
+  'overtime':             () => '#/overtime',
   'reports':              () => '#/reports',
   'announcements':        () => '#/announcements',
   'admin-notifications':  () => '#/admin-notifications',
