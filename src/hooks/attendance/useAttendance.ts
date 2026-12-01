@@ -4,6 +4,7 @@ import { hrService } from '../../services/hrService';
 import { Attendance, AppConfig, Shift } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { mergeCheckOutRemarks } from '../../utils/attendanceUtils';
+import { overtimeOffer, shiftEndFor, localYMD, OvertimeOffer } from '../../utils/overtimeOffer';
 
 export const useAttendance = (user: any, onFinish?: () => void) => {
   const { showToast } = useToast();
@@ -13,6 +14,8 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
   const [employeeShift, setEmployeeShift] = useState<Shift | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+  // Overtime offered after signing out late (shown by OvertimeOfferModal).
+  const [overtime, setOvertime] = useState<OvertimeOffer | null>(null);
 
   // Clock Timer
   useEffect(() => {
@@ -32,7 +35,6 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
       // Fire-and-forget — failures are reclassified + rescheduled inside.
       hrService.drainCheckInQueue?.().catch(() => { /* handled inside */ });
 
-      const today = new Date().toISOString().split('T')[0];
       const [reconciled, config, shift] = await Promise.all([
         hrService.getActiveAttendanceWithReconciliation(user.id),
         hrService.getConfig(),
@@ -41,11 +43,9 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
 
       const { active, closedPast } = reconciled;
 
-      if (active && active.date !== today) {
-        setActiveRecord(undefined);
-      } else {
-        setActiveRecord(active);
-      }
+      // The workday session manager decides which session is still open: today's, or
+      // yesterday's before 06:00 (someone signing out late at night). Trust it.
+      setActiveRecord(active);
       setAppConfig(config);
       setEmployeeShift(shift);
 
@@ -81,14 +81,23 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
     setStatus('loading');
     try {
       const punchTime = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-      const today = new Date().toISOString().split('T')[0];
+      // Local date (Zimbabwe), the same day boundary the workday session manager uses.
+      const today = localYMD(new Date());
 
+      let offer: OvertimeOffer | null = null;
       if (activeRecord && !activeRecord.checkOut) {
-        // Clock Out
+        // Clock Out. Send the full timestamp so a sign-out after midnight is saved
+        // on the right day (HH:mm alone would be put on the check-in date).
+        const signOutAt = new Date();
         await hrService.updateAttendance(activeRecord.id, {
-          checkOut: punchTime,
+          checkOut: signOutAt.toISOString(),
           remarks: mergeCheckOutRemarks(activeRecord.remarks, remarks),
         });
+        try {
+          const allShifts = await hrService.getShifts();
+          const shiftEnd = shiftEndFor(activeRecord.date, employeeShift, allShifts, appConfig?.officeEndTime);
+          offer = overtimeOffer(activeRecord.date, signOutAt, shiftEnd);
+        } catch { /* no offer if shifts can't be read; the Overtime page still works */ }
       } else {
         // Clock In
         let punchStatus: Attendance['status'] = 'PRESENT';
@@ -126,7 +135,13 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
       
       setStatus('success');
       await refreshData();
-      
+
+      if (offer) {
+        // Worked past the end of the shift: ask about overtime before leaving the screen.
+        setOvertime(offer);
+        return;
+      }
+
       // Auto-close after success
       setTimeout(() => {
         if (onFinish) onFinish();
@@ -151,6 +166,8 @@ export const useAttendance = (user: any, onFinish?: () => void) => {
     appConfig,
     isLoading,
     status,
-    submitPunch
+    submitPunch,
+    overtime,
+    closeOvertime: () => { setOvertime(null); if (onFinish) onFinish(); },
   };
 };
