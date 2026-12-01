@@ -51,6 +51,7 @@ const EmployeeDirectory = lazyWithReload(() => import('./pages/EmployeeDirectory
 const Attendance = lazyWithReload(() => import('./pages/Attendance'));
 const AttendanceLogs = lazyWithReload(() => import('./pages/AttendanceLogs'));
 const Leave = lazyWithReload(() => import('./pages/Leave'));
+const Overtime = lazyWithReload(() => import('./pages/Overtime'));
 const Settings = lazyWithReload(() => import('./pages/Settings'));
 const Reports = lazyWithReload(() => import('./pages/Reports'));
 const Organization = lazyWithReload(() => import('./pages/Organization'));
@@ -676,6 +677,7 @@ const AppContent: React.FC = () => {
       case 'attendance-logs': return <AttendanceLogs user={user} viewMode="MY" filterEmployeeId={navParams?.filterEmployeeId} />;
       case 'attendance-audit': return <AttendanceLogs user={user} viewMode="AUDIT" />;
       case 'leave': return <Leave user={user} autoOpen={navParams?.autoOpen} openLeaveId={navParams?.openLeaveId} />;
+      case 'overtime': return <Overtime user={user} />;
       case 'announcements': return <Announcements user={user} />;
       case 'admin-notifications': return <AdminNotifications user={user} />;
       case 'performance-review': return <PerformanceReview user={user} />;
