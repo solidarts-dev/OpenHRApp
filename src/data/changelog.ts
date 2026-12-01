@@ -18,6 +18,7 @@ export const changelog: ChangelogRelease[] = [
     date: '2026-12-01',
     title: 'Real leave balances',
     entries: [
+      { type: 'feature', description: 'Sick leave now needs a doctor\'s sick note. Choosing Sick Leave on the request form shows a required upload (photo or PDF, up to 10 MB); the note is stored privately and HR, managers and the employee\'s line manager can open it with View doctor\'s note when reviewing. The Sick card starts at 0 and counts days once HR approves (migration 0060).' },
       { type: 'improvement', description: 'Casual leave removed. Staff now see two leave cards, Annual and Sick, and Casual is no longer offered when applying for leave.' },
       { type: 'feature', description: 'The Annual leave card now shows each person\'s real balance as entered by HR (profiles.leave_balance), and approved annual leave is taken off it automatically; days go back if an approved leave is cancelled or deleted. Casual and Sick cards now show days taken this year, starting at 0 and going up as leave is approved, and are no longer limited by an allowance. Only Admin and HR can edit leave balances by hand (migration 0059).' },
     ],
