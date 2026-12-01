@@ -436,7 +436,7 @@ export const organizationService = {
 
   async getLeavePolicy(): Promise<LeavePolicy> {
     if (cachedLeavePolicy && isCacheValid()) return cachedLeavePolicy;
-    const defaultPolicy: LeavePolicy = { defaults: { ANNUAL: 15, CASUAL: 10, SICK: 14 }, overrides: {} };
+    const defaultPolicy: LeavePolicy = { defaults: { ANNUAL: 15, SICK: 14 }, overrides: {} };
     const val = await getSetting('leave_policy', defaultPolicy);
     const normalized: LeavePolicy = {
       defaults: val?.defaults ?? defaultPolicy.defaults,
