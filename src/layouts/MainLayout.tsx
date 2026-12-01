@@ -26,7 +26,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, currentPath, onNaviga
   // Log out after 5 minutes without activity (30-second warning first).
   const { secondsLeft, stayLoggedIn, logoutNow } = useIdleLogout();
   // Location is mandatory: the app stays blocked until the browser allows it.
-  const { access: locationAccess, request: requestLocation } = useLocationPermission();
+  const { access: locationAccess, request: requestLocation, asking: locationAsking, attempts: locationAttempts } = useLocationPermission();
 
   const handleNavigate = (path: string) => {
     onNavigate(path);
@@ -43,7 +43,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, currentPath, onNaviga
   return (
     <div className="flex bg-[#fcfdfe] min-h-screen relative overflow-hidden">
       {isBlocked(locationAccess) && (
-        <LocationGate access={locationAccess} onAllow={requestLocation} onLogout={() => { void logoutNow(); }} />
+        <LocationGate access={locationAccess} onAllow={requestLocation} asking={locationAsking} attempts={locationAttempts} onLogout={() => { void logoutNow(); }} />
       )}
       {secondsLeft !== null && (
         <IdleWarningModal secondsLeft={secondsLeft} onStay={stayLoggedIn} onLogout={() => { void logoutNow(); }} />
