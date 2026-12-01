@@ -17,7 +17,6 @@ export const LeaveGuidelines: React.FC<Props> = ({ role }) => {
           color: 'bg-primary-light text-primary',
           rules: [
             "Ensure you have sufficient leave balance before applying.",
-            "Casual leave must be applied 2 days in advance if possible.",
             "Sick leave requires a medical certificate if exceeding 3 days.",
             "Your Team Leader or Line Manager must approve before HR validation."
           ]
