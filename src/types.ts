@@ -175,6 +175,8 @@ export interface LeaveRequest {
   decidedByName?: string;
   decidedAt?: string;
   organizationId?: string;
+  /** Storage path of the doctor's note (sick leave), in the leave-documents bucket. */
+  attachmentPath?: string;
 }
 
 export interface LeaveBalance {
