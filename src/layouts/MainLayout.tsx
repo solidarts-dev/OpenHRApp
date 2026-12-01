@@ -8,6 +8,9 @@ import { SubscriptionBanner } from '../components/subscription';
 import { BRAND } from '../config/brand';
 import { useIdleLogout } from '../hooks/useIdleLogout';
 import IdleWarningModal from '../components/session/IdleWarningModal';
+import LocationGate from '../components/session/LocationGate';
+import { useLocationPermission } from '../hooks/useLocationPermission';
+import { isBlocked } from '../utils/locationAccess';
 
 
 interface MainLayoutProps {
@@ -22,6 +25,8 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, currentPath, onNaviga
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // Log out after 5 minutes without activity (30-second warning first).
   const { secondsLeft, stayLoggedIn, logoutNow } = useIdleLogout();
+  // Location is mandatory: the app stays blocked until the browser allows it.
+  const { access: locationAccess, request: requestLocation } = useLocationPermission();
 
   const handleNavigate = (path: string) => {
     onNavigate(path);
@@ -37,6 +42,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, currentPath, onNaviga
 
   return (
     <div className="flex bg-[#fcfdfe] min-h-screen relative overflow-hidden">
+      {isBlocked(locationAccess) && (
+        <LocationGate access={locationAccess} onAllow={requestLocation} onLogout={() => { void logoutNow(); }} />
+      )}
       {secondsLeft !== null && (
         <IdleWarningModal secondsLeft={secondsLeft} onStay={stayLoggedIn} onLogout={() => { void logoutNow(); }} />
       )}
