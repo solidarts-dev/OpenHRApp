@@ -47,6 +47,8 @@ export const hrService = {
   // Leaves (Delegate to leaveService)
   getLeaves: leaveService.getLeaves,
   saveLeaveRequest: leaveService.saveLeaveRequest,
+  uploadSickNote: leaveService.uploadSickNote,
+  getSickNoteUrl: leaveService.getSickNoteUrl,
   updateLeaveStatus: leaveService.updateLeaveStatus,
   getLeaveBalance: leaveService.getLeaveBalance,
   adminCreateLeave: leaveService.adminCreateLeave,
