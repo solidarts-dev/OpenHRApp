@@ -1,4 +1,5 @@
 
+import { BALANCE_TYPE, countsUp } from '../utils/leaveBalance';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { apiClient, dedupe } from './api.client';
 import { LeaveRequest, LeaveBalance } from '../types';
@@ -264,28 +265,44 @@ export const leaveService = {
   },
 
   async getLeaveBalance(employeeId: string): Promise<LeaveBalance> {
+    // ANNUAL comes from profiles.leave_balance (HR's real figure, kept up to date by the
+    // database when annual leave is approved). Other types count the days taken this
+    // calendar year, starting at 0. See src/utils/leaveBalance.ts.
     const policy = await organizationService.getLeavePolicy();
     const defaults = policy?.defaults ?? { ANNUAL: 15, CASUAL: 10, SICK: 14 };
     const overrides = policy?.overrides ?? {};
     const quota = overrides[employeeId] || defaults;
     const balance: LeaveBalance = { employeeId };
-    for (const [type, amount] of Object.entries(quota)) {
-      balance[type] = amount as number;
+    for (const type of Object.keys(quota)) {
+      balance[type] = countsUp(type) ? 0 : (quota[type] as number);
     }
     if (!isSupabaseConfigured()) return balance;
     try {
-      const { data, error } = await supabase
-        .from('leaves')
-        .select('type, total_days')
-        .eq('employee_id', employeeId.trim())
-        .eq('status', 'APPROVED');
+      const id = employeeId.trim();
+      const yearStart = `${new Date().getFullYear()}-01-01`;
+      const [{ data: prof }, { data, error }] = await Promise.all([
+        supabase.from('profiles').select('leave_balance').eq('id', id).maybeSingle(),
+        supabase.from('leaves').select('type, total_days, start_date').eq('employee_id', id).eq('status', 'APPROVED'),
+      ]);
       if (error) throw error;
+      const hrBalance = prof?.leave_balance;
+      const useHrBalance = hrBalance !== null && hrBalance !== undefined;
+      if (useHrBalance) balance[BALANCE_TYPE] = Number(hrBalance);
       (data ?? []).forEach(r => {
-        const type = r.type as string;
-        if (type in balance && typeof balance[type] === 'number') {
-          (balance as any)[type] = (balance[type] as number) - (r.total_days || 0);
+        const type = (r.type as string) || '';
+        const days = Number(r.total_days) || 0;
+        if (countsUp(type)) {
+          if ((r.start_date || '') >= yearStart) {
+            balance[type] = (Number(balance[type]) || 0) + days;
+          }
+        } else if (!useHrBalance && typeof balance[type] === 'number') {
+          // No HR figure for this person yet: fall back to allowance minus approved days.
+          balance[type] = (balance[type] as number) - days;
         }
       });
+      for (const k of Object.keys(balance)) {
+        if (k !== 'employeeId') balance[k] = Math.round(Number(balance[k]) * 100) / 100;
+      }
       return balance;
     } catch (e) { return balance; }
   },
