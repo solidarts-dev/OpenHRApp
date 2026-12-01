@@ -1,4 +1,5 @@
 
+import OvertimeOfferModal from '../components/attendance/OvertimeOfferModal';
 import React, { useState, useEffect, useRef } from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, MapPin, LogOut } from 'lucide-react';
 
@@ -27,7 +28,7 @@ const Attendance: React.FC<AttendanceProps> = ({ user, autoStart, onFinish }) =>
 
   // 1. Logic Hooks
   const {
-    currentTime, activeRecord, appConfig, isLoading, status, submitPunch
+    currentTime, activeRecord, appConfig, isLoading, status, submitPunch, overtime, closeOvertime
   } = useAttendance(user, onFinish);
 
   const {
@@ -136,6 +137,16 @@ const Attendance: React.FC<AttendanceProps> = ({ user, autoStart, onFinish }) =>
 
   return (
     <div className="fixed inset-0 bg-[#fcfdfe] z-[9999] flex flex-col animate-in slide-in-from-bottom-6 duration-500 overflow-hidden">
+      {overtime && (
+        <OvertimeOfferModal
+          offer={overtime}
+          user={user}
+          onDone={(logged) => {
+            if (logged) showToast('Overtime sent for approval.', 'success');
+            closeOvertime();
+          }}
+        />
+      )}
 
       <AttendanceHeader
         currentTime={currentTime}
