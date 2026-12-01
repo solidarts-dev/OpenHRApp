@@ -5,6 +5,7 @@ import { apiClient, dedupe } from './api.client';
 import { LeaveRequest, LeaveBalance } from '../types';
 import { organizationService } from './organization.service';
 import { reportingManagerId } from '../utils/reportingLine';
+import { SICK_NOTE_BUCKET, checkSickNoteFile } from '../utils/sickNote';
 
 let cachedLeaves: LeaveRequest[] | null = null;
 let leaveCacheTimestamp = 0;
@@ -28,6 +29,7 @@ const mapLeave = (r: any): LeaveRequest => ({
   decidedByName: r.decided_by_name || undefined,
   decidedAt: r.decided_at || undefined,
   organizationId: r.organization_id,
+  attachmentPath: r.attachment_path || undefined,
 });
 
 export const leaveService = {
@@ -75,6 +77,31 @@ export const leaveService = {
     });
   },
 
+  /**
+   * Upload a doctor's sick note before the sick leave is saved. Returns the storage path
+   * to pass as attachmentPath. Files go to leave-documents/<org>/<employee>/ (migration 0060).
+   */
+  async uploadSickNote(file: File, employeeId: string): Promise<string> {
+    const check = checkSickNoteFile(file);
+    if (check) throw new Error(check);
+    const orgId = apiClient.getOrganizationId();
+    if (!orgId) throw new Error('Your organization could not be found. Log in again and retry.');
+    const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'sick-note';
+    const path = `${orgId}/${employeeId.trim()}/${Date.now()}-${safeName}`;
+    const { error } = await supabase.storage
+      .from(SICK_NOTE_BUCKET)
+      .upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (error) throw new Error(`Could not upload the sick note: ${error.message}`);
+    return path;
+  },
+
+  /** A link to open a doctor's note, valid for 10 minutes. */
+  async getSickNoteUrl(path: string): Promise<string> {
+    const { data, error } = await supabase.storage.from(SICK_NOTE_BUCKET).createSignedUrl(path, 600);
+    if (error || !data?.signedUrl) throw new Error('Could not open the sick note.');
+    return data.signedUrl;
+  },
+
   async saveLeaveRequest(data: Partial<LeaveRequest>) {
     if (!isSupabaseConfigured()) return;
 
@@ -119,10 +146,15 @@ export const leaveService = {
       status: initialStatus,
       applied_date: new Date().toISOString(),
       organization_id: orgId,
+      attachment_path: data.attachmentPath || null,
     };
 
     const { data: inserted, error } = await supabase.from('leaves').insert(payload).select('id').single();
-    if (error) throw new Error(`Failed to create record: ${error.message}`);
+    if (error) {
+      const msg = error.message || '';
+      if (msg.includes('SICK_NOTE_REQUIRED')) throw new Error(msg.replace(/^.*SICK_NOTE_REQUIRED:\s*/, ''));
+      throw new Error(`Failed to create record: ${msg}`);
+    }
     leaveService.clearCache();
     apiClient.notify();
 
