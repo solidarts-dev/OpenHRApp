@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
@@ -35,5 +34,10 @@ describe('overtime box at sign-out', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /No, thanks/ })[0]);
     expect(onDone).toHaveBeenCalledWith(false);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('explains a day off (Sunday)', () => {
+    render(<OvertimeOfferModal offer={{ workDate: '2026-12-06', startTime: '09:00', endTime: '15:00', minutes: 360, nextDay: false, dayOff: true }} user={{ id: 'e1', name: 'T' }} onDone={() => {}} />);
+    expect(screen.getAllByText(/is a day off/).length).toBeGreaterThan(0);
   });
 });
