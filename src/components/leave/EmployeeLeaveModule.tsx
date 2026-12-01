@@ -1,5 +1,6 @@
 
 import { countsUp, cardLabel, formatDays } from '../../utils/leaveBalance';
+import { needsSickNote, checkSickNoteFile, SICK_NOTE_ACCEPT } from '../../utils/sickNote';
 import React, { useState, useEffect } from 'react';
 import { Plus, Send, RefreshCw, X, AlertCircle, Info, Download } from 'lucide-react';
 import { employeeService } from '../../services/employeeService';
@@ -50,6 +51,8 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({ type: 'ANNUAL', start: '', end: '', reason: '' });
+  const [sickNote, setSickNote] = useState<File | null>(null);
+  const sickNoteRequired = needsSickNote(formData.type);
 
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -306,15 +309,29 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
       return;
     }
 
+    if (sickNoteRequired) {
+      const fileError = checkSickNoteFile(sickNote);
+      if (fileError) {
+        setError(fileError);
+        setIsProcessing(false);
+        return;
+      }
+    }
+
     try {
+      const attachmentPath = sickNoteRequired && sickNote
+        ? await hrService.uploadSickNote(sickNote, user.id)
+        : undefined;
       await employeeService.applyForLeave({
         type: formData.type as any,
         startDate: formData.start,
         endDate: formData.end,
         totalDays: calculatedDays,
-        reason: formData.reason
+        reason: formData.reason,
+        attachmentPath,
       }, user);
       setShowForm(false);
+      setSickNote(null);
       setFormData({ type: leaveTypes[0]?.id || 'ANNUAL', start: '', end: '', reason: '' });
       onRefresh();
     } catch (err: any) {
@@ -427,6 +444,21 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
                        <p className="text-[9px] font-bold text-slate-500">{calculationDetails}</p>
                     </div>
                  </div>
+              )}
+
+              {sickNoteRequired && (
+                <div className="space-y-1">
+                  <label htmlFor="sick-note" className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest px-1">Doctor's sick note (required)</label>
+                  <input
+                    id="sick-note"
+                    type="file"
+                    required
+                    accept={SICK_NOTE_ACCEPT}
+                    onChange={e => { setSickNote(e.target.files?.[0] || null); setError(null); }}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-700 file:mr-3 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-primary file:text-white file:font-semibold"
+                  />
+                  <p className="text-[11px] font-medium text-slate-500 px-1">Take a clear photo or upload a PDF, up to 10 MB. Sick leave counts once HR approves it.</p>
+                </div>
               )}
 
               <div className="space-y-1">
