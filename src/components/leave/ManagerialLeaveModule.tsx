@@ -1,4 +1,5 @@
 
+import { SickNoteLink } from './SickNoteLink';
 import React, { useState } from 'react';
 import { UserCheck, RefreshCw, X, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { hrService } from '../../services/hrService';
@@ -136,6 +137,7 @@ const ManagerialLeaveModule: React.FC<Props> = ({ user, requests, employees, tea
               <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 space-y-2">
                 <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Reason for Absence</p>
                 <p className="text-sm font-bold text-slate-700 leading-relaxed">"{showReview.reason}"</p>
+                {showReview.attachmentPath && <div className="pt-2"><SickNoteLink path={showReview.attachmentPath} /></div>}
               </div>
               
               <div className="space-y-2">
