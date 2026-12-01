@@ -269,7 +269,7 @@ export const leaveService = {
     // database when annual leave is approved). Other types count the days taken this
     // calendar year, starting at 0. See src/utils/leaveBalance.ts.
     const policy = await organizationService.getLeavePolicy();
-    const defaults = policy?.defaults ?? { ANNUAL: 15, CASUAL: 10, SICK: 14 };
+    const defaults = policy?.defaults ?? { ANNUAL: 15, SICK: 14 };
     const overrides = policy?.overrides ?? {};
     const quota = overrides[employeeId] || defaults;
     const balance: LeaveBalance = { employeeId };
