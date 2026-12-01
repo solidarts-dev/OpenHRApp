@@ -1,4 +1,5 @@
 
+import { SickNoteLink } from './SickNoteLink';
 import React, { useState } from 'react';
 import { Edit3, Trash2, CheckCircle, XCircle, RefreshCw, AlertTriangle, FileCheck, Search } from 'lucide-react';
 import { hrService } from '../../services/hrService';
@@ -220,6 +221,7 @@ const AdminAllLeaves: React.FC<Props> = ({ requests, canAct, onEdit, onRefresh, 
                   <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Reason</p>
                   <p className="text-xs font-bold text-slate-700">"{approveTarget.reason || 'No reason provided'}"</p>
                 </div>
+                {approveTarget.attachmentPath && <SickNoteLink path={approveTarget.attachmentPath} />}
                 <div className="w-full h-px bg-slate-200" />
                 <div>
                   <p className="text-[10px] font-semibold text-amber-500 uppercase tracking-widest">Current Status</p>
