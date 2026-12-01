@@ -56,11 +56,19 @@ const OvertimeOfferModal: React.FC<Props> = ({ offer, user, onDone }) => {
           <h2 id="ot-offer-title" className="text-lg font-semibold text-slate-900">Log overtime?</h2>
         </div>
 
-        <p className="text-sm text-slate-700 leading-relaxed">
-          You signed out at <span className="font-semibold">{offer.endTime}</span>
-          {offer.nextDay && ' (after midnight)'}, <span className="font-semibold">{formatDuration(offer.minutes)}</span> after
-          your shift ended at <span className="font-semibold">{offer.startTime}</span> on {fmtDate(offer.workDate)}.
-        </p>
+        {offer.dayOff ? (
+          <p className="text-sm text-slate-700 leading-relaxed">
+            {fmtDate(offer.workDate)} is a day off, so all the time you worked counts as overtime:
+            from <span className="font-semibold">{offer.startTime}</span> to <span className="font-semibold">{offer.endTime}</span>
+            {offer.nextDay && ' (after midnight)'}, <span className="font-semibold">{formatDuration(offer.minutes)}</span>.
+          </p>
+        ) : (
+          <p className="text-sm text-slate-700 leading-relaxed">
+            You signed out at <span className="font-semibold">{offer.endTime}</span>
+            {offer.nextDay && ' (after midnight)'}, <span className="font-semibold">{formatDuration(offer.minutes)}</span> after
+            your shift ended at <span className="font-semibold">{offer.startTime}</span> on {fmtDate(offer.workDate)}.
+          </p>
+        )}
 
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
