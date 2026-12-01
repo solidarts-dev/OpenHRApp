@@ -2,7 +2,7 @@
 //
 // ANNUAL: the real balance HR keeps in profiles.leave_balance (entered in Supabase).
 //   Approved annual leave is taken off that balance by the database (migration 0059).
-// Every other type (CASUAL, SICK, …): days taken this calendar year, counting up
+// Every other type (SICK, …): days taken this calendar year, counting up
 //   from 0 as leave is approved. There is no allowance to run out of.
 
 export const BALANCE_TYPE = 'ANNUAL';
