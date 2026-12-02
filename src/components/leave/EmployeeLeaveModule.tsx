@@ -1,4 +1,5 @@
 
+import { countLeaveDays } from '../../utils/leaveDays';
 import { countsUp, cardLabel, formatDays } from '../../utils/leaveBalance';
 import { needsSickNote, checkSickNoteFile, SICK_NOTE_ACCEPT } from '../../utils/sickNote';
 import React, { useState, useEffect } from 'react';
@@ -111,32 +112,9 @@ const EmployeeLeaveModule: React.FC<Props> = ({ user, balance, history, onRefres
 
   const calculateNetDays = (startStr: string, endStr: string) => {
     if (!config) return { days: 0, details: '' };
-    const workingDays = resolveWorkingDays(config, employeeShift);
-    let count = 0;
-    let weekendsFound = 0;
-    let holidaysFound = 0;
-    const cur = new Date(startStr);
-    const stop = new Date(endStr);
-
-    if (cur > stop) return { days: 0, details: 'Invalid Date Range' };
-
-    const iterator = new Date(cur);
-    while (iterator <= stop) {
-      const dayName = iterator.toLocaleDateString('en-US', { weekday: 'long' });
-      const dateStr = iterator.toISOString().split('T')[0];
-      const isWorkDay = workingDays.includes(dayName);
-      const isPublicHoliday = holidays.some(h => h.date === dateStr);
-
-      if (!isWorkDay) weekendsFound++;
-      else if (isPublicHoliday) holidaysFound++;
-      else count++;
-      iterator.setDate(iterator.getDate() + 1);
-    }
-
-    let detailStr = '';
-    if (weekendsFound > 0) detailStr += `${weekendsFound} Weekend(s) excluded. `;
-    if (holidaysFound > 0) detailStr += `${holidaysFound} Holiday(s) excluded.`;
-    return { days: count, details: detailStr.trim() };
+    // Saturday = half a day, Sunday and public holidays = 0 (src/utils/leaveDays.ts).
+    const r = countLeaveDays(startStr, endStr, resolveWorkingDays(config, employeeShift), holidays.map(h => h.date));
+    return { days: r.days, details: r.details };
   };
 
   const getAvailableBalance = (type: string) => {
