@@ -15,6 +15,13 @@ export interface ChangelogRelease {
 
 export const changelog: ChangelogRelease[] = [
   {
+    date: '2026-12-02',
+    title: 'Saturday leave counts as half a day',
+    entries: [
+      { type: 'improvement', description: 'Leave applications now count a Saturday as half a day (0.5) instead of excluding it or counting it as a full day. Sundays and public holidays still count 0, other working days 1, so Monday to Saturday is 5.5 days. The form explains it, e.g. "1 Saturday counted as half a day."' },
+    ],
+  },
+  {
     date: '2026-12-01',
     title: 'Real leave balances',
     entries: [
