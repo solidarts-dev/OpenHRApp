@@ -4,7 +4,8 @@ import { CalendarDays, Gift } from 'lucide-react';
 import { Holiday } from '../../types';
 
 interface Props {
-  leaveUsed: number;
+  /** Annual leave days left (profiles.leave_balance); can be negative. */
+  leaveRemaining: number | string;
   upcomingHoliday: Holiday | null;
   isLoading: boolean;
   compact?: boolean;
@@ -20,7 +21,7 @@ const SkeletonCard = () => (
   </div>
 );
 
-export const DashboardStats: React.FC<Props> = ({ leaveUsed, upcomingHoliday, isLoading }) => {
+export const DashboardStats: React.FC<Props> = ({ leaveRemaining, upcomingHoliday, isLoading }) => {
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 gap-3 md:gap-4">
@@ -37,8 +38,8 @@ export const DashboardStats: React.FC<Props> = ({ leaveUsed, upcomingHoliday, is
           <CalendarDays size={18} className="md:w-5 md:h-5" />
         </div>
         <div>
-          <h3 className="text-lg md:text-xl font-semibold text-slate-900 leading-none">{leaveUsed} Days</h3>
-          <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mt-1 tracking-tight">Leave Used</p>
+          <h3 className="text-lg md:text-xl font-semibold text-slate-900 leading-none">{leaveRemaining} {String(leaveRemaining) === '1' ? 'Day' : 'Days'}</h3>
+          <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mt-1 tracking-tight">Leave Remaining</p>
         </div>
       </div>
       <div className="bg-white p-4 md:p-5 rounded-2xl md:rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-3">
