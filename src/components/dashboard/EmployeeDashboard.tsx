@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { formatDays, BALANCE_TYPE } from '../../utils/leaveBalance';
 import { Network, User, Plus, ArrowRight } from 'lucide-react';
 import { DashboardData } from '../../hooks/dashboard/useDashboard';
 import { DashboardHeader } from './DashboardHeader';
@@ -25,7 +26,7 @@ export const EmployeeDashboard: React.FC<Props> = ({ data, isLoading, onNavigate
       />
 
       <DashboardStats 
-        leaveUsed={data.leaveUsed} 
+        leaveRemaining={formatDays(data.userBalance?.[BALANCE_TYPE] as number)} 
         upcomingHoliday={data.upcomingHoliday} 
         isLoading={isLoading} 
       />
