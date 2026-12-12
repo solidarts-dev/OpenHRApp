@@ -16,8 +16,8 @@ export const LeaveGuidelines: React.FC<Props> = ({ role }) => {
           icon: User,
           color: 'bg-primary-light text-primary',
           rules: [
-            "Ensure you have sufficient leave balance before applying.",
-            "Sick leave requires a medical certificate if exceeding 3 days.",
+            "You can apply for more annual leave than you have; your balance then goes below zero (e.g. 3 days left, 7 taken = -4).",
+            "Sick leave requires a doctor's sick note, uploaded with the application.",
             "Your Team Leader or Line Manager must approve before HR validation."
           ]
         };
