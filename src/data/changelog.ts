@@ -15,6 +15,13 @@ export interface ChangelogRelease {
 
 export const changelog: ChangelogRelease[] = [
   {
+    date: '2026-12-12',
+    title: 'Annual leave can go below zero',
+    entries: [
+      { type: 'improvement', description: 'Staff can now apply for more annual leave than they have. The request is no longer blocked; the form shows an amber note such as "You have 3 days. This leaves you with -4 days.", and once approved the Annual card shows the negative balance. The leave guidelines were updated to match (and now say sick leave needs a doctor\'s sick note).' },
+    ],
+  },
+  {
     date: '2026-12-02',
     title: 'Saturday leave counts as half a day',
     entries: [
