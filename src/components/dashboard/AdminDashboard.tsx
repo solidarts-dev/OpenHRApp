@@ -30,7 +30,7 @@ export const AdminDashboard: React.FC<Props> = ({ data, isLoading, onNavigate })
       />
 
       <DashboardStats
-        leaveUsed={data.leaveUsed}
+        leaveRemaining={formatDays(data.userBalance?.[BALANCE_TYPE] as number)}
         upcomingHoliday={data.upcomingHoliday}
         isLoading={isLoading}
       />
