@@ -8,6 +8,13 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 declare const self: ServiceWorkerGlobalScope;
 
+// Every new version takes over straight away for everyone (no "update available" tap).
+// Open pages reload themselves on controllerchange (src/hooks/useServiceWorker.ts),
+// waiting until the person is not typing.
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
