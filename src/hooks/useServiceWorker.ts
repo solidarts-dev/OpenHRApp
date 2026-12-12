@@ -1,5 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isTyping } from '../utils/isTyping';
 
 const UPDATE_CHECK_INTERVAL = 60 * 1000; // 60 seconds
 const JUST_UPDATED_KEY = 'pwa-just-updated';
@@ -58,10 +59,20 @@ export function useServiceWorker() {
     // A first install also fires controllerchange (clientsClaim), but this page is
     // already current; reloading it would interrupt a login in progress.
     const hadController = !!navigator.serviceWorker?.controller;
-    const handleControllerChange = () => {
-      if (!hadController || reloadedRef.current) return;
+    const reloadNow = () => {
+      if (reloadedRef.current) return;
       reloadedRef.current = true;
       window.location.reload();
+    };
+    const handleControllerChange = () => {
+      if (!hadController || reloadedRef.current) return;
+      // A new version was pushed to everyone. Don't wipe what someone is typing:
+      // wait until they leave the field or switch away (at most 2 minutes).
+      if (!isTyping()) { reloadNow(); return; }
+      const whenFree = () => { if (!isTyping() || document.visibilityState === 'hidden') reloadNow(); };
+      document.addEventListener('focusout', () => setTimeout(whenFree, 1500));
+      document.addEventListener('visibilitychange', whenFree);
+      setTimeout(reloadNow, 2 * 60 * 1000);
     };
     navigator.serviceWorker?.addEventListener('controllerchange', handleControllerChange);
     return () => {
