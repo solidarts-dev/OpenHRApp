@@ -18,6 +18,7 @@ export const changelog: ChangelogRelease[] = [
     date: '2026-12-12',
     title: 'Annual leave can go below zero',
     entries: [
+      { type: 'improvement', description: 'The home page card that showed Leave Used now shows Leave Remaining: your annual leave days left.' },
       { type: 'feature', description: 'Leave notifications: HR, admins and the line manager get a New leave application notification when someone applies. The employee is notified when their leave is approved or rejected (and when their manager passes it on to HR).' },
       { type: 'improvement', description: 'Updates now reach everyone automatically. A new version takes over within about a minute of being published (or when the app is next opened), with no Update available tap; the page reloads itself, waiting until the person is not typing in a form so nothing they entered is lost.' },
       { type: 'improvement', description: 'Staff can now apply for more annual leave than they have. The request is no longer blocked; the form shows an amber note such as "You have 3 days. This leaves you with -4 days.", and once approved the Annual card shows the negative balance. The leave guidelines were updated to match (and now say sick leave needs a doctor\'s sick note).' },
