@@ -422,6 +422,7 @@ export const calculateEmployeeSummaries = (params: {
       leaveDays,
       halfDays,
       attendancePercentage: Math.min(100, attendancePercentage),
+      leaveDaysLeft: Math.round(Number(emp.leaveBalance ?? 0) * 100) / 100,
     };
   });
 
