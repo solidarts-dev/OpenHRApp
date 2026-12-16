@@ -19,6 +19,7 @@ export const changelog: ChangelogRelease[] = [
     title: 'Leave days left in the Employee Summary',
     entries: [
       { type: 'improvement', description: 'The Employee Summary report (CSV, PDF and email) now includes each person\'s annual leave days left.' },
+      { type: 'improvement', description: 'The Employee Summary report also shows each person\'s approved overtime hours for the chosen period, with a team total.' },
     ],
   },
   {
