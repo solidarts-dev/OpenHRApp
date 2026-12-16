@@ -15,6 +15,13 @@ export interface ChangelogRelease {
 
 export const changelog: ChangelogRelease[] = [
   {
+    date: '2026-12-16',
+    title: 'Leave days left in the Employee Summary',
+    entries: [
+      { type: 'improvement', description: 'The Employee Summary report (CSV, PDF and email) now includes each person\'s annual leave days left.' },
+    ],
+  },
+  {
     date: '2026-12-12',
     title: 'Annual leave can go below zero',
     entries: [
