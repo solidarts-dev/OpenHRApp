@@ -140,6 +140,8 @@ export interface Employee extends User {
   password?: string;
   lineManagerId?: string;
   workType: WorkType;
+  /** Annual leave days left (profiles.leave_balance). Can be negative. */
+  leaveBalance?: number;
 }
 
 export interface Attendance {
@@ -446,6 +448,8 @@ export interface EmployeeAttendanceSummary {
   leaveDays: number;
   halfDays: number;
   attendancePercentage: number;
+  /** Annual leave days left today (profiles.leave_balance), not limited to the report period. */
+  leaveDaysLeft: number;
 }
 
 export interface LeaveSummary {
