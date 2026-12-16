@@ -504,11 +504,11 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
     if (employeeSummaries.length === 0) { showToast("No summary data to export.", "warning"); return; }
     setIsGenerating(true);
     setTimeout(() => {
-      const headers = ['Employee ID', 'Name', 'Department', 'Designation', 'Working Days', 'Present', 'Absent', 'Late', 'Leave', 'Half Days', 'Attendance %'];
+      const headers = ['Employee ID', 'Name', 'Department', 'Designation', 'Working Days', 'Present', 'Absent', 'Late', 'Leave', 'Half Days', 'Attendance %', 'Leave Days Left'];
       const rows = employeeSummaries.map(s => [
         s.employeeId, s.employeeName, s.department, s.designation,
         s.totalWorkingDays, s.presentDays, s.absentDays, s.lateDays,
-        s.leaveDays, s.halfDays, `${s.attendancePercentage}%`
+        s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
       const csvContent = 'data:text/csv;charset=utf-8,﻿' + headers.join(',') + '\n' + rows.join('\n');
       const link = document.createElement('a');
@@ -596,10 +596,10 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
       cursorY += 8;
 
       // --- Table ---
-      const tableHeaders = ['#', 'Employee', 'Dept', 'Work Days', 'Present', 'Absent', 'Late', 'Leave', 'Half', '%'];
+      const tableHeaders = ['#', 'Employee', 'Dept', 'Work Days', 'Present', 'Absent', 'Late', 'Leave', 'Half', '%', 'Days Left'];
       const tableRows = employeeSummaries.map((s, i) => [
         i + 1, s.employeeName, s.department, s.totalWorkingDays,
-        s.presentDays, s.absentDays, s.lateDays, s.leaveDays, s.halfDays, `${s.attendancePercentage}%`
+        s.presentDays, s.absentDays, s.lateDays, s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft
       ]);
 
       (doc as any).autoTable({
@@ -623,6 +623,7 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
           7: { cellWidth: 16, halign: 'center' },
           8: { cellWidth: 14, halign: 'center' },
           9: { cellWidth: 14, halign: 'center' },
+          10: { cellWidth: 18, halign: 'center' },
         },
       });
 
