@@ -450,6 +450,8 @@ export interface EmployeeAttendanceSummary {
   attendancePercentage: number;
   /** Annual leave days left today (profiles.leave_balance), not limited to the report period. */
   leaveDaysLeft: number;
+  /** Approved overtime hours with a work date inside the report period. */
+  overtimeHours: number;
 }
 
 export interface LeaveSummary {
