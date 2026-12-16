@@ -423,6 +423,7 @@ export const calculateEmployeeSummaries = (params: {
       halfDays,
       attendancePercentage: Math.min(100, attendancePercentage),
       leaveDaysLeft: Math.round(Number(emp.leaveBalance ?? 0) * 100) / 100,
+      overtimeHours: 0, // filled in by the Reports page from approved overtime
     };
   });
 
