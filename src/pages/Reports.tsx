@@ -11,6 +11,8 @@ import { organizationService } from '../services/organization.service';
 import { User, Employee, Attendance, LeaveRequest, AppConfig, Holiday, Shift, EmployeeAttendanceSummary } from '../types';
 import { consolidateAttendance, getDateRangeFromPreset, calculateEmployeeSummaries } from '../utils/attendanceUtils';
 import HelpButton from '../components/onboarding/HelpButton';
+import { overtimeService } from '../services/overtime.service';
+import type { OvertimeRequest } from '../utils/overtime';
 import { useToast } from '../context/ToastContext';
 
 
@@ -43,6 +45,7 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [shiftOverrides, setShiftOverrides] = useState<any[]>([]);
+  const [overtime, setOvertime] = useState<OvertimeRequest[]>([]);
 
   // Log State
   const [emailLogs, setEmailLogs] = useState<any[]>([]);
@@ -126,6 +129,8 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
         setHolidays(hols);
         setShifts(shiftsList);
         setShiftOverrides(overridesList);
+        // Overtime is optional: the report still works if it can't be loaded.
+        overtimeService.list().then(setOvertime).catch(() => setOvertime([]));
         setSelectedDepts(depts);
         setCustomRecipients(config.defaultReportRecipient || user.email || '');
 
@@ -331,7 +336,7 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
       return l.startDate <= endDate && l.endDate >= startDate;
     });
 
-    return calculateEmployeeSummaries({
+    const summaries = calculateEmployeeSummaries({
       employees,
       consolidatedAttendance: consolidated,
       approvedLeaves,
@@ -344,7 +349,15 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
       selectedDepts,
       employeeFilter,
     });
-  }, [attendance, leaves, employees, shifts, shiftOverrides, appConfig, holidays, startDate, endDate, selectedDepts, employeeFilter]);
+
+    // Approved overtime hours worked inside the report period
+    const otHours = new Map<string, number>();
+    for (const o of overtime) {
+      if (o.status !== 'APPROVED' || o.workDate < startDate || o.workDate > endDate) continue;
+      otHours.set(o.employeeId, (otHours.get(o.employeeId) || 0) + (Number(o.hours) || 0));
+    }
+    return summaries.map(s => ({ ...s, overtimeHours: Math.round((otHours.get(s.employeeId) || 0) * 100) / 100 }));
+  }, [attendance, leaves, employees, shifts, shiftOverrides, overtime, appConfig, holidays, startDate, endDate, selectedDepts, employeeFilter]);
 
   const getCleanReportData = () => {
     return reportData.map((row: any) => {
@@ -504,11 +517,11 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
     if (employeeSummaries.length === 0) { showToast("No summary data to export.", "warning"); return; }
     setIsGenerating(true);
     setTimeout(() => {
-      const headers = ['Employee ID', 'Name', 'Department', 'Designation', 'Working Days', 'Present', 'Absent', 'Late', 'Leave', 'Half Days', 'Attendance %', 'Leave Days Left'];
+      const headers = ['Employee ID', 'Name', 'Department', 'Designation', 'Working Days', 'Present', 'Absent', 'Late', 'Leave', 'Half Days', 'Attendance %', 'Leave Days Left', 'Overtime Hours'];
       const rows = employeeSummaries.map(s => [
         s.employeeId, s.employeeName, s.department, s.designation,
         s.totalWorkingDays, s.presentDays, s.absentDays, s.lateDays,
-        s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft
+        s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft, s.overtimeHours
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
       const csvContent = 'data:text/csv;charset=utf-8,﻿' + headers.join(',') + '\n' + rows.join('\n');
       const link = document.createElement('a');
@@ -577,6 +590,7 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
       const totalAbsent = employeeSummaries.reduce((s, e) => s + e.absentDays, 0);
       const totalLate = employeeSummaries.reduce((s, e) => s + e.lateDays, 0);
       const totalLeave = employeeSummaries.reduce((s, e) => s + e.leaveDays, 0);
+      const totalOvertime = Math.round(employeeSummaries.reduce((s, e) => s + e.overtimeHours, 0) * 100) / 100;
       const avgAttendance = employeeSummaries.length > 0
         ? Math.round(employeeSummaries.reduce((s, e) => s + e.attendancePercentage, 0) / employeeSummaries.length)
         : 0;
@@ -590,16 +604,16 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
       doc.text(
-        `Total Present: ${totalPresent}    Absent: ${totalAbsent}    Late: ${totalLate}    Leave: ${totalLeave}    Avg. Attendance: ${avgAttendance}%`,
+        `Total Present: ${totalPresent}    Absent: ${totalAbsent}    Late: ${totalLate}    Leave: ${totalLeave}    Overtime: ${totalOvertime} h    Avg. Attendance: ${avgAttendance}%`,
         14, cursorY
       );
       cursorY += 8;
 
       // --- Table ---
-      const tableHeaders = ['#', 'Employee', 'Dept', 'Work Days', 'Present', 'Absent', 'Late', 'Leave', 'Half', '%', 'Days Left'];
+      const tableHeaders = ['#', 'Employee', 'Dept', 'Work Days', 'Present', 'Absent', 'Late', 'Leave', 'Half', '%', 'Days Left', 'OT Hrs'];
       const tableRows = employeeSummaries.map((s, i) => [
         i + 1, s.employeeName, s.department, s.totalWorkingDays,
-        s.presentDays, s.absentDays, s.lateDays, s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft
+        s.presentDays, s.absentDays, s.lateDays, s.leaveDays, s.halfDays, `${s.attendancePercentage}%`, s.leaveDaysLeft, s.overtimeHours
       ]);
 
       (doc as any).autoTable({
@@ -624,6 +638,7 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
           8: { cellWidth: 14, halign: 'center' },
           9: { cellWidth: 14, halign: 'center' },
           10: { cellWidth: 18, halign: 'center' },
+          11: { cellWidth: 16, halign: 'center' },
         },
       });
 
@@ -805,13 +820,14 @@ const Reports: React.FC<ReportsProps> = ({ user }) => {
                 <p className="text-xs text-slate-400 mt-1">Try adjusting the date range or department filters.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                 {[
                   { label: 'Employees', value: employeeSummaries.length, color: 'bg-indigo-50 text-indigo-700 border-indigo-100', icon: Users },
                   { label: 'Total Present', value: employeeSummaries.reduce((s: any, e: any) => s + e.presentDays, 0), color: 'bg-emerald-50 text-emerald-700 border-emerald-100', icon: CheckCircle2 },
                   { label: 'Total Absent', value: employeeSummaries.reduce((s: any, e: any) => s + e.absentDays, 0), color: 'bg-rose-50 text-rose-700 border-rose-100', icon: AlertCircle },
                   { label: 'Total Late', value: employeeSummaries.reduce((s: any, e: any) => s + e.lateDays, 0), color: 'bg-amber-50 text-amber-700 border-amber-100', icon: Clock },
                   { label: 'Total Leave', value: employeeSummaries.reduce((s: any, e: any) => s + e.leaveDays, 0), color: 'bg-blue-50 text-blue-700 border-blue-100', icon: FileText },
+                  { label: 'Overtime Hrs', value: Math.round(employeeSummaries.reduce((s: any, e: any) => s + e.overtimeHours, 0) * 100) / 100, color: 'bg-violet-50 text-violet-700 border-violet-100', icon: Clock },
                   { label: 'Avg. Att.', value: employeeSummaries.length > 0 ? `${Math.round(employeeSummaries.reduce((s: any, e: any) => s + e.attendancePercentage, 0) / employeeSummaries.length)}%` : '—', color: 'bg-slate-100 text-slate-700 border-slate-200', icon: PieChart },
                 ].map((stat: any) => (
                   <div key={stat.label} className={`${stat.color} rounded-2xl p-4 border text-center`}>
